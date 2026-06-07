@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    {% load static %}
+    <title>注册</title>
+    <!-- Meta tags -->
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta name="keywords"
+          content="Gadget Sign Up Form Responsive Widget, Audio and Video players, Login Form Web Template, Flat Pricing Tables, Flat Drop-Downs, Sign-Up Web Templates, Flat Web Templates, Login Sign-up Responsive Web Template, Smartphone Compatible Web Template, Free Web Designs for Nokia, Samsung, LG, Sony Ericsson, Motorola Web Design"
+    />
+    <script>
+        addEventListener("load", function () {
+            setTimeout(hideURLbar, 0);
+        }, false);
+
+        function hideURLbar() {
+            window.scrollTo(0, 1);
+        }
+    </script>
+    <!-- Meta tags -->
+    <!-- font-awesome icons -->
+    <link href="{% static 'login/css/font-awesome.min.css' %}" rel="stylesheet">
+    <!-- //font-awesome icons -->
+    <!--stylesheets-->
+    <link href="{% static 'login/css/style.css' %}" rel='stylesheet' type='text/css' media="all">
+</head>
+<body>
+<h1 class="error">空气质量数据分析及预测-注册</h1>
+<!---728x90--->
+<div class="w3layouts-two-grids">
+    <!---728x90--->
+    <div class="mid-class">
+        <div class="img-right-side">
+            <h3>管理您的小工具帐户</h3>
+            <img src="{% static 'login/images/b11.png' %}" class="img-fluid" alt="">
+        </div>
+        <div class="txt-left-side">
+            <h2> 在这里注册 </h2>
+            <form id="registerForm">
+                {% csrf_token %}
+                <div class="form-left-to-w3l">
+                    <span class="fa fa-user-o" aria-hidden="true"></span>
+                    <input type="text" name="username" placeholder="用户名" required="">
+                </div>
+                <div class="form-left-to-w3l">
+                    <span class="fa fa-envelope-o" aria-hidden="true"></span>
+                    <input type="email" name="email" placeholder="邮箱" required="">
+                </div>
+                <div class="form-left-to-w3l ">
+                    <span class="fa fa-lock" aria-hidden="true"></span>
+                    <input type="password" name="password" placeholder="密码" required="">
+                </div>
+                <div class="btnn">
+                    <button type="submit">注册</button>
+                </div>
+            </form>
+            <div class="w3layouts_more-buttn">
+                <h3>已经有账号?
+                    <a href="{% url 'home:login' %}">点这里登录
+                    </a>
+                </h3>
+            </div>
+            <div class="clear"></div>
+        </div>
+    </div>
+</div>
+<!---728x90--->
+<footer class="copyrigh-wthree">
+    <p><a target="_blank" href="#"
+          title="">文件资料后台私信</a>
+    </p>
+</footer>
+
+
+<script src="{% static 'login/js/jquery-3.2.1.min.js' %}"></script>
+<script>
+    $(document).ready(function () {
+        $('#registerForm').on('submit', function (e) {
+            e.preventDefault(); // 阻止表单默认提交
+
+            $.ajax({
+                url: "{% url 'home:register' %}",
+                type: "POST",
+                data: $(this).serialize(),
+                headers: {"X-CSRFToken": $("input[name='csrfmiddlewaretoken']").val()},
+                success: function (res) {
+                    if (res.status === '200') {
+                        alert('注册成功！');
+                        window.location.href = "/home/login/"; // 成功后跳转
+                    } else {
+                        alert(res.msg);
+                    }
+                },
+                error: function () {
+                    alert('服务器错误，请稍后再试');
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+
+</html>

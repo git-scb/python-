@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% block content %}
+    {% load static %}
+
+    <div class="profile-container">
+        <div class="profile-header">
+            <h2>年度分析</h2>
+        </div>
+
+        <form method="post" action="{% url 'home:part1' %}">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="city">选择城市:</label>
+                    <select id="city" name="city" class="form-control">
+                        {% for city in cityList %}
+                            <option value="{{ city }}" {% if city == default_city %}selected{% endif %}>
+                                {{ city }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="year">选择年份:</label>
+                    <select id="year" name="year" class="form-control">
+                        {% for year in yearList %}
+                            <option value="{{ year }}" {% if year == default_year %}selected{% endif %}>
+                                {{ year }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">提交</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="grid-container">
+            <div class="grid-box">
+                <div class="grid-content">
+                    <h3>{{ default_city }}-{{ default_year }}AQI分析</h3>
+                    <div id="part3" style="width: 100%;height: 500px;"></div>
+                </div>
+            </div>
+
+            <div class="grid-box">
+                <div class="grid-content">
+                    <h3>{{ default_city }}-{{ default_year }}PM颗粒物分析</h3>
+                    <div id="part4" style="width: 100%;height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'home/js/echarts.min.js' %}"></script>
+    <script>
+        var chartDom = document.getElementById('part3');
+        var myChart = echarts.init(chartDom);
+
+        // 更柔和的配色方案
+        var colorPalette = [
+            '#50d6f6',  // 柔和的蓝灰色
+            '#A4D8C2'   // 柔和的薄荷绿
+        ];
+
+        var option = {
+            backgroundColor: '#fff',
+            color: colorPalette,
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'cross',
+                    label: {
+                        backgroundColor: '#6a7985'
+                    },
+                    crossStyle: {
+                        color: '#999'
+                    }
+                },
+                formatter: function (params) {
+                    var result = params[0].axisValue + '<br/>';
+                    params.forEach(function (item) {
+                        result += item.marker + ' ' + item.seriesName + ': ' + item.value + '<br/>';
+                    });
+                    return result;
+                }
+            },
+            legend: {
+                data: ['最高AQI', '最低AQI'],
+                right: 20,
+                top: 10,
+                textStyle: {
+                    color: '#666',
+                    fontSize: 12,
+                    fontFamily: 'Arial, sans-serif'
+                },
+                itemWidth: 12,
+                itemHeight: 12,
+                itemGap: 20
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                top: '15%',
+                containLabel: true
+            },
+            toolbox: {
+                right: 20,
+                top: 40,
+                feature: {
+                    saveAsImage: {
+                        title: '保存为图片',
+                        pixelRatio: 2,
+                        backgroundColor: '#fff'
+                    },
+                    dataView: {
+                        title: '数据视图',
+                        readOnly: true,
+                        lang: ['数据视图', '关闭', '刷新'],
+                        backgroundColor: '#fff'
+                    },
+                    magicType: {
+                        title: {
+                            line: '折线图',
+                            bar: '柱状图'
+                        },
+                        type: ['line', 'bar'],
+                        iconStyle: {
+                            borderColor: '#666'
+                        }
+                    },
+                    restore: {
+                        title: '还原'
+                    }
+                }
+            },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: {{ month_list1|safe }},
+                axisLine: {
+                    lineStyle: {
+                        color: '#d9d9d9'
+                    }
+                },
+                axisLabel: {
+                    color: '#666',
+                    fontSize: 12,
+                    fontFamily: 'Arial, sans-serif'
+                },
+                axisTick: {
+                    alignWithLabel: true,
+                    lineStyle: {
+                        color: '#d9d9d9'
+                    }
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: 'AQI指数',
+                nameTextStyle: {
+                    color: '#666',
+                    fontSize: 12,
+                    padding: [0, 0, 0, 40],
+                    fontFamily: 'Arial, sans-serif'
+                },
+                axisLine: {
+                    show: true,
+                    lineStyle: {
+                        color: '#d9d9d9'
+                    }
+                },
+                axisLabel: {
+                    color: '#666',
+                    fontSize: 12,
+                    fontFamily: 'Arial, sans-serif'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: '#f0f0f0'
+                    }
+                }
+            },
+            series: [
+                {
+                    name: '最高AQI',
+                    type: 'line',
+                    smooth: 0.4,  // 更柔和的曲线
+                    symbol: 'circle',
+                    symbolSize: 8,
+                    showSymbol: true,
+                    lineStyle: {
+                        width: 3,
+                        shadowColor: 'rgba(0, 0, 0, 0.05)',
+                        shadowBlur: 8,
+                        shadowOffsetY: 5
+                    },
+                    itemStyle: {
+                        color: colorPalette[0],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            color: '#fff',
+                            borderColor: colorPalette[0],
+                            borderWidth: 2
+                        },
+                        lineStyle: {
+                            width: 4
+                        }
+                    },
+                    data: {{ max_aqi_list1|safe }}
+                },
+                {
+                    name: '最低AQI',
+                    type: 'line',
+                    smooth: 0.4,  // 更柔和的曲线
+                    symbol: 'circle',
+                    symbolSize: 8,
+                    showSymbol: true,
+                    lineStyle: {
+                        width: 3,
+                        shadowColor: 'rgba(0, 0, 0, 0.05)',
+                        shadowBlur: 8,
+                        shadowOffsetY: 5
+                    },
+                    itemStyle: {
+                        color: colorPalette[1],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            color: '#fff',
+                            borderColor: colorPalette[1],
+                            borderWidth: 2
+                        },
+                        lineStyle: {
+                            width: 4
+                        }
+                    },
+                    data: {{ min_aqi_list1|safe }}
+                }
+            ],
+            animation: true,
+            animationDuration: 1500,
+            animationEasing: 'quadraticOut'
+        };
+
+        // 响应式调整
+        window.addEventListener('resize', function () {
+            myChart.resize();
+        });
+
+        option && myChart.setOption(option);
+    </script>
+
+    <script>
+        var chartDom = document.getElementById('part4');
+        var myChart = echarts.init(chartDom);
+        var option;
+
+        option = {
+            color: ['#80FFA5', '#00DDFF', '#37A2FF', '#FF0087', '#FFBF00'],
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'cross',
+                    label: {
+                        backgroundColor: '#6a7985'
+                    }
+                }
+            },
+            legend: {
+                data: ['PM2.5', 'PM10']
+            },
+            toolbox: {
+                feature: {
+                    saveAsImage: {}
+                }
+            },
+            xAxis: [
+                {
+                    type: 'category',
+                    boundaryGap: false,
+                    data:{{ month_list2|safe }}
+                }
+            ],
+            yAxis: [
+                {
+                    type: 'value'
+                }
+            ],
+            series: [
+                {
+                    name: 'PM2.5',
+                    type: 'line',
+                    stack: 'Total',
+                    smooth: true,
+                    lineStyle: {
+                        width: 0
+                    },
+                    showSymbol: false,
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            {
+                                offset: 0,
+                                color: 'rgb(128, 255, 165)'
+                            },
+                            {
+                                offset: 1,
+                                color: 'rgb(1, 191, 236)'
+                            }
+                        ])
+                    },
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    data:{{ max_pm_list|safe }}
+                },
+                {
+                    name: 'PM10',
+                    type: 'line',
+                    stack: 'Total',
+                    smooth: true,
+                    lineStyle: {
+                        width: 0
+                    },
+                    showSymbol: false,
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            {
+                                offset: 0,
+                                color: 'rgb(0, 221, 255)'
+                            },
+                            {
+                                offset: 1,
+                                color: 'rgb(77, 119, 255)'
+                            }
+                        ])
+                    },
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    data: {{ min_pm10_list|safe }}
+                }
+            ]
+        };
+
+        option && myChart.setOption(option);
+    </script>
+{% endblock %}

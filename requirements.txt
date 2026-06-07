@@ -1,0 +1,45 @@
+# 基于Python的空气质量数据分析与预测系统
+# 项目依赖包列表
+
+# Web框架
+Django==4.2.16
+django-simpleui
+
+# 数据库相关
+PyMySQL==1.1.0
+SQLAlchemy==2.0.23
+
+# 数据科学与分析
+pandas==2.1.4
+numpy==1.24.4
+
+# 机器学习
+scikit-learn==1.3.2
+joblib==1.3.2
+
+# 数据爬取
+requests==2.31.0
+beautifulsoup4==4.12.2
+lxml==4.9.3
+
+# AI大模型
+openai==1.3.7
+
+# 其他工具库
+python-dateutil==2.8.2
+pytz==2023.3
+
+# 开发和调试工具（可选）
+# ipython==8.18.1
+# jupyter==1.0.0
+
+# 部署相关（可选）
+# gunicorn==21.2.0
+# uWSGI==2.0.22
+
+# 安全相关（可选）
+# cryptography==41.0.7
+
+# 缓存相关（可选）
+# redis==5.0.1
+# django-redis==5.4.0

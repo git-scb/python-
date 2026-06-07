@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% block content %}
+    {% load static %}
+
+    <div class="profile-container">
+        <div class="profile-header">
+            <h2>月度分析</h2>
+        </div>
+
+        <form method="post" action="{% url 'home:part2' %}">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="city">选择城市:</label>
+                    <select id="city" name="city" class="form-control">
+                        {% for city in cityList %}
+                            <option value="{{ city }}" {% if city == default_city %}selected{% endif %}>
+                                {{ city }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="year">选择年份:</label>
+                    <select id="year" name="year" class="form-control">
+                        {% for year in yearList %}
+                            <option value="{{ year }}" {% if year == default_year %}selected{% endif %}>
+                                {{ year }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="month">选择月份:</label>
+                    <select id="month" name="month" class="form-control">
+                        {% for month in monthList %}
+                            <option value="{{ month }}" {% if month == default_month %}selected{% endif %}>
+                                {{ month }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">提交</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="grid-container">
+            <div class="grid-box">
+                <div class="grid-content">
+                    <h3>{{ default_city }}-{{ default_year }}-{{ default_month }}AQI值排名</h3>
+                    <div id="part10" style="width: 100%;height: 500px;"></div>
+                </div>
+            </div>
+
+            <div class="grid-box">
+                <div class="grid-content">
+                    <h3>{{ default_city }}-{{ default_year }}-{{ default_month }}空气质量优秀天数分析</h3>
+                    <div id="part5" style="width: 100%;height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'home/js/echarts.min.js' %}"></script>
+    <script>
+        // AQI排名图表
+        var part10 = echarts.init(document.getElementById('part10'));
+        var option = {
+            backgroundColor: "#ffffff",
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                },
+                backgroundColor: 'rgba(255,255,255,0.9)',
+                borderColor: 'var(--primary-color)',
+                borderWidth: 1,
+                textStyle: {
+                    color: 'var(--dark-color)'
+                }
+            },
+            legend: {
+                data: ['AQI值', '当天AQI排名'],
+                top: 10,
+                textStyle: {
+                    color: 'var(--dark-color)'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                top: '20%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: {{ day_list | safe }},
+                axisLine: {
+                    lineStyle: {
+                        color: '#e0e0e0'
+                    }
+                },
+                axisLabel: {
+                    color: '#666',
+                    rotate: 45
+                }
+            },
+            yAxis: [{
+                type: 'value',
+                name: 'AQI值',
+                axisLine: {
+                    lineStyle: {
+                        color: '#e0e0e0'
+                    }
+                },
+                axisLabel: {
+                    color: '#666'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: '#f5f5f5'
+                    }
+                }
+            }, {
+                type: 'value',
+                name: '排名',
+                inverse: true,
+                axisLine: {
+                    lineStyle: {
+                        color: '#e0e0e0'
+                    }
+                },
+                axisLabel: {
+                    color: '#666'
+                },
+                splitLine: {
+                    show: false
+                }
+            }],
+            series: [{
+                name: 'AQI值',
+                type: 'line',
+                smooth: true,
+                lineStyle: {
+                    width: 3,
+                    color: '#2c7873'
+                },
+                itemStyle: {
+                    color: '#2c7873'
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        {offset: 0, color: 'rgba(44, 120, 115, 0.3)'},
+                        {offset: 1, color: 'rgba(44, 120, 115, 0.1)'}
+                    ])
+                },
+                data: {{ aqi_list | safe }}
+            }, {
+                name: '当天AQI排名',
+                type: 'bar',
+                yAxisIndex: 1,
+                barWidth: '60%',
+                itemStyle: {
+                    color: '#6fb98f'
+                },
+                data: {{ rank_list | safe }}
+            }]
+        };
+        part10.setOption(option);
+
+        // 窗口大小变化时重新调整图表大小
+        window.addEventListener('resize', function () {
+            part10.resize();
+        });
+    </script>
+    <script>
+        // 空气质量优秀天数分析图表
+        var part5 = echarts.init(document.getElementById('part5'));
+        var option = {
+            backgroundColor: "#ffffff",
+            color: ["#37A2DA", "#32C5E9", "#67E0E3", "#9FE6B8", "#FFDB5C"],
+            tooltip: {
+                trigger: 'item',
+                formatter: "{a} <br/>{b}: {c}天",
+                backgroundColor: 'rgba(255,255,255,0.9)',
+                borderColor: 'var(--primary-color)',
+                borderWidth: 1,
+                textStyle: {
+                    color: 'var(--dark-color)'
+                }
+            },
+            calculable: true,
+            series: [{
+                name: '空气质量天数分布',
+                type: 'funnel',
+                left: '10%',
+                top: '15%',
+                bottom: '15%',
+                width: '80%',
+                min: 0,
+                max: 31,
+                minSize: '0%',
+                maxSize: '100%',
+                sort: 'descending',
+                gap: 2,
+                label: {
+                    show: true,
+                    position: 'inside',
+                    color: '#fff',
+                    fontSize: 14,
+                    fontWeight: 'bold'
+                },
+                labelLine: {
+                    length: 10,
+                    lineStyle: {
+                        width: 1,
+                        type: 'solid'
+                    }
+                },
+                itemStyle: {
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                data: {{ result | safe }}
+            }]
+        };
+        part5.setOption(option);
+        window.addEventListener('resize', function () {
+            part5.resize();
+        });
+    </script>
+{% endblock %}

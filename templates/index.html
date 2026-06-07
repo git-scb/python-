@@ -1,0 +1,452 @@
+{% extends 'base.html' %}
+{% block content %}
+    {% load static %}
+
+
+    <section class="htc__category__area ptb--100">
+        <div class="container">
+            <div class="htc__product__container">
+                <div class="row">
+                    <!-- 左边两栏 -->
+                    <div class="col-md-4">
+                        <!-- 日期和城市选择 -->
+                        <div class="panel panel-default" style="height: calc(50% - 10px);">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">📅 数据选择</h3>
+                            </div>
+                            <div class="panel-body">
+                                <form id="airQualityForm" method="GET" action="{% url 'home:get_air_quality' %}">
+                                    <div class="form-group">
+                                        <label for="citySelect1">城市</label>
+                                        <select class="form-control" id="citySelect1" name="city" required>
+                                            <option value="">请选择城市</option>
+                                            {% for city in CityList %}
+                                                <option value="{{ city }}"
+                                                        {% if city == default_city %}selected{% endif %}>{{ city }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="yearSelect">年份</label>
+                                        <select class="form-control" id="yearSelect" name="year" required>
+                                            <option value="">请选择年份</option>
+                                            {% for year in yearList %}
+                                                <option value="{{ year }}"
+                                                        {% if year == default_date.year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="monthSelect">月份</label>
+                                        <select class="form-control" id="monthSelect" name="month" required>
+                                            <option value="">请选择月份</option>
+                                            {% for month in MonthList %}
+                                                <option value="{{ month }}"
+                                                        {% if month == default_date.month|stringformat:"02d" %}selected{% endif %}>{{ month }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="daySelect">日期</label>
+                                        <select class="form-control" id="daySelect" name="day" required>
+                                            <option value="">请选择日期</option>
+                                            {% for day in DayList %}
+                                                <option value="{{ day }}"
+                                                        {% if day == default_date.day|stringformat:"02d" %}selected{% endif %}>{{ day }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary" style="width: 100%;">查询</button>
+                                </form>
+                            </div>
+                        </div>
+                        <!-- 城市空气质量概览 -->
+                        <div class="panel panel-default" style="height: calc(50% - 10px);">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">🏙️ 城市空气质量概览</h3>
+                            </div>
+                            <div class="panel-body" id="airQualityPanel">
+                                {% if default_air_quality %}
+                                    <div class="air-quality-info">
+                                        <div class="air-quality-level" style="color:
+                                                {% if default_air_quality.AQI <= 50 %}#4CAF50
+                                                {% elif default_air_quality.AQI <= 100 %}#FFC107
+                                                {% elif default_air_quality.AQI <= 150 %}#FF9800
+                                                {% elif default_air_quality.AQI <= 200 %}#F44336
+                                                {% elif default_air_quality.AQI <= 300 %}#9C27B0
+                                                {% else %}#795548
+                                                {% endif %}">
+                                            {{ default_air_quality.airQuality }} AQI {{ default_air_quality.AQI }}
+                                        </div>
+                                        <div class="air-quality-details">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <p>PM2.5: <strong>{{ default_air_quality.PM }}</strong></p>
+                                                    <p>PM10: <strong>{{ default_air_quality.PM10 }}</strong></p>
+                                                    <p>SO₂: <strong>{{ default_air_quality.So2 }}</strong></p>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <p>NO₂: <strong>{{ default_air_quality.No2 }}</strong></p>
+                                                    <p>CO: <strong>{{ default_air_quality.Co }}</strong></p>
+                                                    <p>O₃: <strong>{{ default_air_quality.O3 }}</strong></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-info">
+                                        <p style="margin: 0; color: #495057;">请选择城市和日期查看空气质量数据</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 右边大栅格框 -->
+                    <div class="col-md-8">
+                        <div class="panel panel-default" style="height: 100%;">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">📊 各城市平均AQI指数</h3>
+                            </div>
+                            <div class="panel-body chart-container">
+                                <div id="part1" style="width: 100%; height: 600px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-5">
+                        <div class="panel panel-default">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">📍 分析城市选择</h3>
+                            </div>
+                            <div class="panel-body">
+                                <div class="city-buttons-container">
+                                    {% for city in CityList %}
+                                        <button class="btn btn-primary {% if city == default_city %}active{% endif %}"
+                                                onclick="handleAnalysisCityClick('{{ city }}')">
+                                            {{ city }}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="panel panel-default">
+                            <div class="panel-heading">
+                                <h3 class="panel-title">📊 城市空气质量分析</h3>
+                            </div>
+                            <div class="panel-body">
+                                <div id="part2" style="width: 100%; height: 400px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="{% static 'home/js/echarts.min.js' %}"></script>
+    <script src="{% static 'home/js/sweetalert2@11.js' %}"></script>
+    <script>
+        var chartDom = document.getElementById('part1');
+        var myChart = echarts.init(chartDom);
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow',
+                    shadowStyle: {
+                        color: 'rgba(150, 150, 150, 0.1)'
+                    }
+                },
+                formatter: function (params) {
+                    return `<div style="font-weight:bold">${params[0].name}</div>
+                    <div>AQI指数: <span style="color:${params[0].color};font-weight:bold">${params[0].value}</span></div>`;
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '8%',
+                top: '5%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: {{ name_list1|safe }},
+                axisLine: {show: false},
+                axisTick: {show: false},
+                axisLabel: {
+                    rotate: 45,
+                    interval: 0,
+                    color: '#666',
+                    fontSize: 12,
+                    margin: 15
+                },
+                splitLine: {show: false}
+            },
+            yAxis: {
+                type: 'value',
+                name: 'AQI指数',
+                nameTextStyle: {
+                    color: '#666',
+                    padding: [0, 0, 0, 40]
+                },
+                axisLine: {show: false},
+                axisTick: {show: false},
+                axisLabel: {color: '#999', fontSize: 12},
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(200, 200, 200, 0.2)',
+                        type: 'dashed'
+                    }
+                }
+            },
+            series: [{
+                name: 'AQI指数',
+                type: 'bar',
+                barWidth: '60%',
+                data: {{ value_list1|safe }},
+                itemStyle: {
+                    color: function (params) {
+                        var colorList = [
+                            '#A8D5BA', '#FBC4AB', '#FFE1A8', '#B5EAD7', '#C7CEEA', '#FFDAC1',
+                            '#E2F0CB', '#FFB7B2', '#D5E1DF', '#F6EAC2', '#C4C3D0', '#B0E0E6'
+                        ];
+                        return colorList[params.dataIndex % colorList.length];
+                    },
+                    borderRadius: [4, 4, 0, 0],
+                    shadowColor: 'rgba(0, 0, 0, 0.1)',
+                    shadowBlur: 5,
+                    shadowOffsetY: 3
+                },
+                emphasis: {
+                    itemStyle: {
+                        shadowColor: 'rgba(0, 0, 0, 0.2)',
+                        shadowBlur: 8,
+                        shadowOffsetY: 5
+                    }
+                },
+                label: {
+                    show: true,
+                    position: 'top',
+                    color: '#666',
+                    fontSize: 12,
+                    formatter: '{c}'
+                }
+            }]
+        };
+
+        myChart.setOption(option);
+
+
+        // 响应式调整
+        window.addEventListener('resize', function () {
+            myChart.resize();
+        });
+
+        // 初始化城市分析图表
+        // 初始化城市分析折线图
+        var cityAnalysisChart = echarts.init(document.getElementById('part2'));
+        var cityAnalysisOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'line',
+                    lineStyle: {
+                        color: 'rgba(150,150,150,0.3)'
+                    }
+                }
+            },
+            legend: {
+                data: ['平均值'],
+                textStyle: {color: '#666'}
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ['PM2.5', 'PM10', 'SO₂', 'NO₂', 'CO', 'O₃'],
+                axisLine: {lineStyle: {color: '#ccc'}},
+                axisLabel: {color: '#666', fontSize: 12}
+            },
+            yAxis: {
+                type: 'value',
+                name: '浓度',
+                axisLine: {show: false},
+                axisTick: {show: false},
+                axisLabel: {color: '#999'},
+                splitLine: {
+                    lineStyle: {
+                        color: 'rgba(200, 200, 200, 0.2)',
+                        type: 'dashed'
+                    }
+                }
+            },
+            series: [{
+                name: '平均值',
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 8,
+                data: [
+                    {{ city_analysis_data.avg_PM|default:"0" }},
+                    {{ city_analysis_data.avg_PM10|default:"0" }},
+                    {{ city_analysis_data.avg_So2|default:"0" }},
+                    {{ city_analysis_data.avg_No2|default:"0" }},
+                    {{ city_analysis_data.avg_Co|default:"0" }},
+                    {{ city_analysis_data.avg_O3|default:"0" }}
+                ],
+                lineStyle: {
+                    width: 3,
+                    color: '#4FC3F7'
+                },
+                itemStyle: {
+                    color: '#4FC3F7',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        {offset: 0, color: 'rgba(79, 195, 247, 0.3)'},
+                        {offset: 1, color: 'rgba(79, 195, 247, 0)'}
+                    ])
+                }
+            }]
+        };
+        cityAnalysisChart.setOption(cityAnalysisOption);
+
+        // 响应式
+        window.addEventListener('resize', function () {
+            cityAnalysisChart.resize();
+        });
+
+
+        // 表单提交事件
+        document.getElementById('airQualityForm').addEventListener('submit', function (event) {
+            event.preventDefault(); // 阻止默认表单提交行为
+
+            const formData = new FormData(this);
+            const params = new URLSearchParams(formData).toString();
+
+            // 显示加载状态
+            $('#airQualityPanel').html(`
+        <div class="text-center" style="padding: 20px;">
+            <div class="loading-spinner"></div>
+            <span>加载数据中...</span>
+        </div>
+    `);
+
+            // 使用 jQuery AJAX 替换 fetch
+            $.ajax({
+                url: `${this.action}?${params}`,
+                type: 'GET',
+                dataType: 'json',
+                success: function (data) {
+                    if (data.status === 'success') {
+                        const aqi = data.data.AQI;
+                        let color = getAqiColor(aqi);
+
+                        $('#airQualityPanel').html(`
+                    <div class="air-quality-info">
+                        <div class="air-quality-level" style="color: ${color}">
+                            ${data.data.airQuality} AQI ${data.data.AQI}
+                        </div>
+                        <div class="air-quality-details">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p>PM2.5: <strong>${data.data.PM}</strong></p>
+                                    <p>PM10: <strong>${data.data.PM10}</strong></p>
+                                    <p>SO₂: <strong>${data.data.So2}</strong></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p>NO₂: <strong>${data.data.No2}</strong></p>
+                                    <p>CO: <strong>${data.data.Co}</strong></p>
+                                    <p>O₃: <strong>${data.data.O3}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `);
+                    } else {
+                        showAlert('warning', data.message || '未找到数据');
+                    }
+                },
+                error: function () {
+                    showAlert('error', '数据加载失败');
+                }
+            });
+        });
+
+        // 更新城市分析图表
+        function updateCityAnalysis(city) {
+            $.ajax({
+                url: `{% url 'home:get_city_analysis' %}?city=${city}`,
+                type: 'GET',  // 明确指定请求方法（GET/POST）
+                dataType: 'json',  // 预期服务器返回 JSON 格式数据
+                success: function (data) {
+                    if (data.status === 'success') {
+                        cityAnalysisChart.setOption({
+                            series: [{
+                                data: [
+                                    data.data.avg_PM,
+                                    data.data.avg_PM10,
+                                    data.data.avg_So2,
+                                    data.data.avg_No2,
+                                    data.data.avg_Co,
+                                    data.data.avg_O3
+                                ]
+                            }]
+                        });
+                    } else {
+                        showAlert('error', data.message || '分析数据加载失败');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    // 处理请求失败的情况（如网络错误、服务器 500 错误等）
+                    showAlert('error', '请求失败，请稍后重试');
+                    console.error('AJAX Error:', status, error);
+                }
+            });
+        }
+
+        // 辅助函数
+        function getAqiColor(aqi) {
+            if (aqi <= 50) return '#4CAF50';
+            if (aqi <= 100) return '#FFC107';
+            if (aqi <= 150) return '#FF9800';
+            if (aqi <= 200) return '#F44336';
+            if (aqi <= 300) return '#9C27B0';
+            return '#795548';
+        }
+
+        function showAlert(type, message) {
+            $('#airQualityPanel').html(`
+                <div class="alert alert-${type}">
+                    ${message}
+                </div>
+            `);
+        }
+
+        // 城市分析按钮点击事件
+        function handleAnalysisCityClick(city) {
+            $('.city-buttons-container .btn-primary').removeClass('active');
+            $(event.target).addClass('active');
+            updateCityAnalysis(city);
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                title: `已选择分析城市: ${city}`,
+                icon: 'success',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
+    </script>
+{% endblock %}
